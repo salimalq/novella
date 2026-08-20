@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
 import { X, BookMarked, BookPlus, Check, BookOpen } from "lucide-react";
 import { useModalStore } from "@/store/modal-store";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useLibraryStore } from "@/store/library-store";
 import RatingStars from "@/components/ui/RatingStars";
 import Button from "@/components/ui/Button";
 import WhereToBuy from "./WhereToBuy";
-import { formatYear } from "@/lib/utils";
+import RelatedBooks from "./RelatedBooks";
+import { formatYear, cn } from "@/lib/utils";
 
 export default function BookModal() {
   const book = useModalStore((s) => s.book);
@@ -27,6 +28,7 @@ export default function BookModal() {
 
   const [description, setDescription] = useState<string | null>(null);
   const [descLoading, setDescLoading] = useState(false);
+  const dialogRef = useFocusTrap<HTMLDivElement>(Boolean(book));
 
   useEffect(() => {
     if (!book) return;
@@ -38,6 +40,13 @@ export default function BookModal() {
       window.removeEventListener("keydown", onKey);
     };
   }, [book, close]);
+
+  // Choosing a related book swaps the sheet's contents in place. Without this
+  // the reader stays scrolled at the related shelves they just clicked from,
+  // looking at a new book's related shelves and never seeing its cover.
+  useEffect(() => {
+    dialogRef.current?.scrollTo({ top: 0 });
+  }, [book?.id, dialogRef]);
 
   useEffect(() => {
     if (!book) return;
@@ -62,27 +71,40 @@ export default function BookModal() {
     ? [year, book.pageCount ? `${book.pageCount} pages` : null, book.publisher].filter(Boolean)
     : [];
 
+  if (!book) return null;
+
+  /*
+   * Plain conditional rendering with CSS entrance animation, deliberately not
+   * AnimatePresence.
+   *
+   * Under AnimatePresence this overlay was never unmounted on close: the exit
+   * animation ran to completion and the node stayed in the DOM at opacity 0,
+   * leaving a transparent `inset-0` layer over the whole page that swallowed
+   * every click until a reload. It reproduced with and without a child `key`,
+   * with the ref on and off the motion component, with the nested exit removed,
+   * with a tween instead of a spring, and with reduced motion disabled — so it
+   * is something in this framer-motion/React pairing rather than a misuse that
+   * could be corrected in place.
+   *
+   * A modal that can strand an invisible click-blocker over the app is not
+   * worth a 150ms exit fade, so presence is React's job here and only the
+   * entrance is animated. Reveal.tsx already takes this position for the same
+   * reason. The entrance keyframes live in globals.css, which means the
+   * reduced-motion override applies to them without extra wiring.
+   */
   return (
-    <AnimatePresence>
-      {book && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          onClick={close}
-        >
-          <motion.div
+    <div
+      className="animate-overlay-in fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-6"
+      onClick={close}
+    >
+      <div className="w-full sm:max-w-3xl" onClick={(e) => e.stopPropagation()}>
+          <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label={book.title}
-            className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-lg bg-surface shadow-e3 sm:max-w-3xl sm:rounded-lg"
-            initial={{ opacity: 0, y: 24, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.99 }}
-            transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            onClick={(e) => e.stopPropagation()}
+            tabIndex={-1}
+            className="animate-sheet-in relative max-h-[92vh] w-full overflow-y-auto rounded-t-lg bg-surface shadow-e3 outline-none sm:rounded-lg"
           >
             {/* The book's own art, blurred, as an ambient header wash. */}
             <div aria-hidden="true" className="absolute inset-x-0 top-0 h-52 overflow-hidden rounded-t-lg">
@@ -95,7 +117,7 @@ export default function BookModal() {
             <button
               onClick={close}
               aria-label="Close"
-              className="absolute right-3.5 top-3.5 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-surface/90 text-foreground shadow-e1 ring-1 ring-border backdrop-blur transition-colors hover:bg-surface-raised"
+              className="absolute right-3.5 top-3.5 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-foreground shadow-e1 ring-1 ring-border backdrop-blur transition-colors hover:bg-surface-raised"
             >
               <X size={17} />
             </button>
@@ -117,7 +139,7 @@ export default function BookModal() {
                 </div>
 
                 <div className="min-w-0">
-                  <h2 className="font-display text-[1.75rem] font-semibold leading-[1.15] tracking-tight text-balance sm:text-h1">
+                  <h2 className="font-display text-title font-semibold tracking-tight text-balance sm:text-h1">
                     {book.title}
                   </h2>
                   {book.subtitle && (
@@ -154,24 +176,31 @@ export default function BookModal() {
 
                   {/* One clear primary action, one secondary. */}
                   <div className="mt-6 flex flex-wrap gap-2.5">
-                    {inMyBooks ? (
-                      <Button variant="secondary" onClick={() => removeFromMyBooks(book.id)}>
-                        <Check size={15} /> In My Books
-                      </Button>
-                    ) : (
-                      <Button variant="primary" onClick={() => addToMyBooks(book)}>
-                        <BookMarked size={15} /> Add to My Books
-                      </Button>
-                    )}
-                    {inWantToRead ? (
-                      <Button variant="outline" onClick={() => removeFromWantToRead(book.id)}>
-                        <Check size={15} /> On Want to Read
-                      </Button>
-                    ) : (
-                      <Button variant="outline" onClick={() => addToWantToRead(book)}>
-                        <BookPlus size={15} /> Want to Read
-                      </Button>
-                    )}
+                    <Button
+                      variant={inMyBooks ? "secondary" : "primary"}
+                      onClick={() => (inMyBooks ? removeFromMyBooks(book.id) : addToMyBooks(book))}
+                    >
+                      <ToggleIcon
+                        active={inMyBooks}
+                        activeIcon={<Check size={15} />}
+                        inactiveIcon={<BookMarked size={15} />}
+                      />
+                      {inMyBooks ? "In My Books" : "Add to My Books"}
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        inWantToRead ? removeFromWantToRead(book.id) : addToWantToRead(book)
+                      }
+                    >
+                      <ToggleIcon
+                        active={inWantToRead}
+                        activeIcon={<Check size={15} className="text-secondary" />}
+                        inactiveIcon={<BookPlus size={15} />}
+                      />
+                      {inWantToRead ? "On Want to Read" : "Want to Read"}
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -194,10 +223,36 @@ export default function BookModal() {
               <div className="border-t border-border px-6 py-7 sm:px-9">
                 <WhereToBuy book={book} />
               </div>
+
+              <RelatedBooks book={book} />
             </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Swaps the icon on state change and pops the confirmation tick. The `key`
+ * remounts the span so the CSS animation re-fires each time it becomes
+ * active — the pop is what makes "saved" feel acknowledged rather than
+ * merely re-rendered.
+ */
+function ToggleIcon({
+  active,
+  activeIcon,
+  inactiveIcon,
+}: {
+  active: boolean;
+  activeIcon: React.ReactNode;
+  inactiveIcon: React.ReactNode;
+}) {
+  return (
+    <span
+      key={active ? "active" : "inactive"}
+      className={cn("inline-flex", active && "animate-check-pop")}
+    >
+      {active ? activeIcon : inactiveIcon}
+    </span>
   );
 }

@@ -3,6 +3,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* Declares the palette the page is actually painting. Without it browsers
+     with auto-dark enabled apply their own darkening filter on top of the
+     light theme — the tokens stay light while everything renders dark — and
+     native controls (the genre select, scrollbars, focus rings) render in the
+     wrong scheme against our surfaces. */
+  color-scheme: light;
+
   --background: #f7f1e6;
   --surface: #fffcf6;
   --surface-raised: #efe6d4;
@@ -21,6 +28,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   --background: #211b16;
   --surface: #2a231c;
   --surface-raised: #342c23;
@@ -72,6 +81,18 @@
   --text-h1--line-height: 1.15;
   --text-display: 3rem;
   --text-display--line-height: 1.05;
+
+  /* Two extra steps so page titles and the hero stop reaching for arbitrary
+     values. `title` sits between h2 and h1; `display-lg` is hero-only. */
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-display-sm: 2.5rem;
+  --text-display-sm--line-height: 1.08;
+  --text-display-lg: 3.25rem;
+  --text-display-lg--line-height: 1.03;
+  /* Standfirst under a display title — larger than body, still not a heading. */
+  --text-lede: 1.0625rem;
+  --text-lede--line-height: 1.6;
 
   /* Radius — three tiers only. rounded-full is reserved for avatars + FAB. */
   --radius-sm: 0.375rem;
@@ -152,6 +173,41 @@ body {
   animation: fade-in-up 0.5s ease both;
 }
 
+/* Grid item entrance. CSS rather than a motion node per card so a 100-item
+   grid costs nothing — the per-item delay is set inline by the caller. */
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-card-in {
+  animation: card-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Confirmation pop when an item enters its saved state. */
+@keyframes check-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.animate-check-pop {
+  animation: check-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes shimmer {
   0% {
     background-position: -400px 0;
@@ -181,5 +237,112 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    /* Delays must go too: staggered entrances set animation-delay inline, and
+       a 0.01ms animation behind a 0.28s delay is just a flash of invisible
+       content. Framer's side of this is MotionConfig reducedMotion="user". */
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
   }
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
+
+/* The page gutter, in one place. Every full-width section wraps its content
+   in this instead of repeating the max-width/padding triple. */
+.shell {
+  margin-inline: auto;
+  max-width: 80rem;
+  padding-inline: 1rem;
+}
+@media (min-width: 640px) {
+  .shell {
+    padding-inline: 1.5rem;
+  }
+}
+
+/* ── Paper ──────────────────────────────────────────────────────────────── */
+
+/* A whisper of tooth on tinted bands so large flat fills read as stock rather
+   than as a colour swatch. Pure CSS — no asset request, and it costs one
+   composited layer. Deliberately far below the threshold where it could
+   interfere with text contrast. */
+.paper-grain {
+  position: relative;
+  isolation: isolate;
+}
+.paper-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+}
+.dark .paper-grain::before {
+  opacity: 0.28;
+}
+
+/* ── Ornament ───────────────────────────────────────────────────────────── */
+
+/* A hairline that fades out from the left, used to close section headers.
+   Book-plate flavour without adding a decorative glyph to the DOM. */
+.rule-fade {
+  height: 1px;
+  background: linear-gradient(to right, var(--border), transparent);
+}
+
+/* Small caps eyebrow above a section or page title. */
+.eyebrow {
+  font-size: var(--text-micro);
+  line-height: var(--text-micro--line-height);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+
+/* Slow ambient drift for the hero wash. Transform-only so it stays on the
+   compositor, and it is disabled wholesale by the reduced-motion block. */
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -1.5%, 0) scale(1.04);
+  }
+}
+.animate-drift {
+  animation: drift 18s ease-in-out infinite;
+}
+
+/* Modal entrance. CSS rather than the animation library because presence is
+   React's job here — see the note in BookModal. */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-overlay-in {
+  animation: overlay-in 0.15s ease-out both;
+}
+
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-sheet-in {
+  animation: sheet-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }

@@ -3,6 +3,13 @@ import type Groq from "groq-sdk";
 import { getGroqClient, VISION_MODEL } from "@/lib/groq";
 import { searchBooks } from "@/lib/books-api";
 import { Book, ScanCandidate } from "@/lib/types";
+import {
+  LIMITS,
+  checkRateLimit,
+  rateLimitedResponse,
+  withRateLimitHeaders,
+  isBodyTooLarge,
+} from "@/lib/rate-limit";
 
 const TOOL: Groq.Chat.Completions.ChatCompletionTool = {
   type: "function",
@@ -89,6 +96,18 @@ async function resolveCandidate(candidate: CandidatesArgs["candidates"][number])
 }
 
 export async function POST(request: NextRequest) {
+  const rate = checkRateLimit(request, LIMITS.aiScan);
+  if (!rate.ok) {
+    return rateLimitedResponse(rate, "That's a lot of covers at once — give it a moment and try again.");
+  }
+
+  // The existing size check ran only after request.json() had already buffered
+  // and parsed the whole payload, so an oversized image was paid for in memory
+  // before being rejected. This turns it away at the header.
+  if (isBodyTooLarge(request, MAX_IMAGE_BYTES * 1.4)) {
+    return NextResponse.json({ error: "Image is too large. Please use a smaller photo." }, { status: 413 });
+  }
+
   let client;
   try {
     client = getGroqClient();
@@ -99,11 +118,21 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = await request.json();
+  let body: { imageBase64?: unknown; mimeType?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Malformed request body" }, { status: 400 });
+  }
   const { imageBase64, mimeType } = body as { imageBase64?: string; mimeType?: string };
 
-  if (!imageBase64 || !mimeType) {
+  if (typeof imageBase64 !== "string" || typeof mimeType !== "string" || !imageBase64) {
     return NextResponse.json({ error: "Missing image" }, { status: 400 });
+  }
+  // Anything that isn't base64 can only be junk by the time it reaches the
+  // vision model, so reject it here rather than paying for the round trip.
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(imageBase64)) {
+    return NextResponse.json({ error: "Malformed image data." }, { status: 400 });
   }
   if (imageBase64.length * 0.75 > MAX_IMAGE_BYTES) {
     return NextResponse.json({ error: "Image is too large. Please use a smaller photo." }, { status: 413 });
@@ -156,7 +185,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ candidates: resolved, notABook: false });
+    return withRateLimitHeaders(NextResponse.json({ candidates: resolved, notABook: false }), rate);
   } catch (err) {
     console.error("AI scan error:", err);
     const message = err instanceof Error ? err.message : "";

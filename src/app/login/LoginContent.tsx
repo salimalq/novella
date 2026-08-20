@@ -61,10 +61,10 @@ export default function LoginContent() {
           <span className="font-display text-h2 font-semibold tracking-tight">Novella</span>
         </Link>
 
-        <h1 className="font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-balance sm:text-h1">
+        <h1 className="font-display text-title font-semibold tracking-tight text-balance sm:text-h1">
           Your personal library, everywhere.
         </h1>
-        <p className="mx-auto mt-3.5 max-w-sm text-body leading-relaxed text-muted text-pretty">
+        <p className="mx-auto mt-3.5 max-w-sm text-lede text-muted text-pretty">
           Sign in to keep your books and reading lists in sync across every device.
         </p>
 
@@ -80,7 +80,7 @@ export default function LoginContent() {
             <button
               onClick={handleGoogleSignIn}
               disabled={signingIn}
-              className="flex h-12 w-full items-center justify-center gap-3 rounded-md border border-border bg-surface px-5 text-meta font-medium shadow-e1 transition-[background-color,box-shadow,transform] duration-200 hover:bg-surface-raised hover:shadow-e2 active:scale-[0.985] disabled:opacity-60"
+              className="flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-md border border-border bg-surface px-5 text-meta font-medium shadow-e1 transition-[background-color,box-shadow,transform] duration-200 hover:bg-surface-raised hover:shadow-e2 active:scale-[0.985] disabled:opacity-60"
             >
               {signingIn ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
               Continue with Google

@@ -191,12 +191,13 @@ export default function ImageBookScanner() {
                 {candidates.length === 1 ? "Found it" : "Which one is it?"}
               </h3>
               <div className="flex flex-col gap-2.5">
-                {candidates.map((c) => (
+                {candidates.map((c, i) => (
                   <button
                     key={c.book.id}
                     onClick={() => openModal(c.book)}
                     aria-label={`${c.book.title} by ${c.book.authors.join(", ")}. View details.`}
-                    className="group flex items-center gap-3.5 rounded-md border border-border bg-surface p-3 text-left shadow-e1 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-e2"
+                    style={{ animationDelay: `${i * 0.06}s` }}
+                    className="animate-card-in group flex items-center gap-3.5 rounded-md border border-border bg-surface p-3 text-left shadow-e1 transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-e2"
                   >
                     <div className="relative h-[4.75rem] w-[3.15rem] shrink-0 overflow-hidden rounded-sm bg-accent-soft shadow-e1">
                       {c.book.thumbnail && (

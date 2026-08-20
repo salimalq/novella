@@ -3,6 +3,10 @@ export interface Book {
   title: string;
   subtitle?: string;
   authors: string[];
+  /** Open Library author id, for exact "more by this author" lookups. */
+  authorKey: string | null;
+  /** Series this title belongs to, when the catalogue records one. */
+  series: string | null;
   description: string;
   thumbnail: string | null;
   categories: string[];

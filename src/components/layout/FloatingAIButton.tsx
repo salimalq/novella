@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
+import { SPRING_SOFT } from "@/lib/motion";
 
 export default function FloatingAIButton() {
   const pathname = usePathname();
@@ -13,7 +14,7 @@ export default function FloatingAIButton() {
     <motion.div
       initial={{ opacity: 0, scale: 0.8 }}
       animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: 0.3, type: "spring", stiffness: 260, damping: 20 }}
+      transition={{ delay: 0.3, ...SPRING_SOFT }}
       className="fixed bottom-5 right-5 z-40 sm:bottom-7 sm:right-7"
     >
       <Link

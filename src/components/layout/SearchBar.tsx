@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import { Search, Loader2, X, CornerDownLeft } from "lucide-react";
 import { Book } from "@/lib/types";
 import { useModalStore } from "@/store/modal-store";
 import RatingStars from "@/components/ui/RatingStars";
+import { popover, DUR, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 interface SearchBarProps {
@@ -82,11 +84,12 @@ export default function SearchBar({
 
   return (
     <div ref={containerRef} className={cn("relative w-full", className)}>
-      <form onSubmit={handleSubmit} className="relative" role="search">
+      <form onSubmit={handleSubmit} className="group/search relative" role="search">
         <Search
           size={isLarge ? 19 : 16}
           className={cn(
             "pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted",
+            "transition-colors duration-200 group-focus-within/search:text-accent",
             isLarge ? "left-4" : "left-3.5"
           )}
         />
@@ -140,8 +143,14 @@ export default function SearchBar({
         )}
       </form>
 
+      <AnimatePresence>
       {open && query.trim().length >= 2 && (
-        <div
+        <motion.div
+          variants={popover}
+          initial="hidden"
+          animate="show"
+          exit="exit"
+          style={{ transformOrigin: "top center" }}
           className={cn(
             "absolute z-40 mt-2 max-h-[68vh] w-full overflow-y-auto rounded-lg border border-border bg-surface p-1.5 shadow-e3",
             mobile ? "left-0" : "min-w-[22rem]"
@@ -173,9 +182,12 @@ export default function SearchBar({
 
           {!loading &&
             !error &&
-            results.map((book) => (
-              <button
+            results.map((book, i) => (
+              <motion.button
                 key={book.id}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: DUR.base, ease: EASE_OUT, delay: i * 0.025 }}
                 onClick={() => {
                   openModal(book);
                   setOpen(false);
@@ -195,7 +207,7 @@ export default function SearchBar({
                     <RatingStars rating={book.averageRating} showCount={false} hideWhenEmpty />
                   </div>
                 </div>
-              </button>
+              </motion.button>
             ))}
 
           {!loading && !error && results.length > 0 && (
@@ -206,8 +218,9 @@ export default function SearchBar({
               See all results for “{query}”
             </button>
           )}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

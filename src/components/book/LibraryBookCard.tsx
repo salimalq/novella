@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import { AnimatePresence, motion } from "framer-motion";
 import { BookOpen, Trash2, CheckCircle2, Circle, ArrowRight } from "lucide-react";
+import { SPRING_SOFT } from "@/lib/motion";
 import { LibraryEntry } from "@/lib/types";
 import { useModalStore } from "@/store/modal-store";
 import RatingStars from "@/components/ui/RatingStars";
@@ -54,11 +56,19 @@ export default function LibraryBookCard({
           )}
           <div className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-gradient-to-r from-black/25 to-transparent" />
 
-          {variant === "my-books" && read && (
-            <span className="absolute left-2 top-2 flex items-center gap-1 rounded-sm bg-secondary px-2 py-0.5 text-micro font-semibold text-accent-foreground shadow-e1">
-              <CheckCircle2 size={11} /> Read
-            </span>
-          )}
+          <AnimatePresence>
+            {variant === "my-books" && read && (
+              <motion.span
+                initial={{ opacity: 0, scale: 0.8, y: -4 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.85 }}
+                transition={SPRING_SOFT}
+                className="absolute left-2 top-2 flex items-center gap-1 rounded-sm bg-secondary px-2 py-0.5 text-micro font-semibold text-accent-foreground shadow-e1"
+              >
+                <CheckCircle2 size={11} /> Read
+              </motion.span>
+            )}
+          </AnimatePresence>
         </div>
 
         <div className="mt-3">
@@ -84,7 +94,9 @@ export default function LibraryBookCard({
                 : "bg-surface-raised text-muted hover:text-foreground"
             )}
           >
-            {read ? <CheckCircle2 size={13} /> : <Circle size={13} />}
+            <span key={read ? "read" : "unread"} className={cn("inline-flex", read && "animate-check-pop")}>
+              {read ? <CheckCircle2 size={13} /> : <Circle size={13} />}
+            </span>
             {read ? "Read" : "Mark as read"}
           </button>
         )}

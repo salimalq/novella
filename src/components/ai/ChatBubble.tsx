@@ -1,15 +1,22 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { BookHeart, User } from "lucide-react";
 import { ChatMessage } from "@/lib/types";
 import RecommendationCard from "./RecommendationCard";
+import { DUR, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export default function ChatBubble({ message }: { message: ChatMessage }) {
   const isUser = message.role === "user";
 
   return (
-    <div className={cn("flex gap-3", isUser && "flex-row-reverse")}>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: DUR.slow, ease: EASE_OUT }}
+      className={cn("flex gap-3", isUser && "flex-row-reverse")}
+    >
       <div
         className={cn(
           "flex h-8 w-8 shrink-0 items-center justify-center rounded-full shadow-e1",
@@ -42,12 +49,20 @@ export default function ChatBubble({ message }: { message: ChatMessage }) {
 
         {message.books && message.books.length > 0 && (
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap">
-            {message.books.map((book) => (
-              <RecommendationCard key={book.id} book={book} />
+            {message.books.map((book, i) => (
+              <motion.div
+                key={book.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: DUR.slow, ease: EASE_OUT, delay: 0.08 + i * 0.06 }}
+                className="w-full sm:w-auto"
+              >
+                <RecommendationCard book={book} />
+              </motion.div>
             ))}
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

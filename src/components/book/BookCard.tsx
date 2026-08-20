@@ -68,6 +68,9 @@ export default function BookCard({
           </div>
         )}
 
+        {/* Light lifts off the cover as it rises — reads as depth, not a tint. */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-white/5 opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100" />
+
         {/* Spine highlight — a thin light edge that reads as a physical book. */}
         <div className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-gradient-to-r from-black/25 to-transparent" />
 

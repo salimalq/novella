@@ -1,8 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { LIMITS, checkRateLimit, rateLimitedResponse, isSameOrigin } from "@/lib/rate-limit";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  // Irreversible, so it gets both guards: no cross-site form can trigger it,
+  // and no client can grind it in a loop.
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid request origin" }, { status: 403 });
+  }
+  const rate = checkRateLimit(request, LIMITS.accountDelete);
+  if (!rate.ok) return rateLimitedResponse(rate, "Too many attempts. Try again later.");
+
   const supabase = await getSupabaseServerClient();
   if (!supabase) {
     return NextResponse.json({ error: "Not configured" }, { status: 503 });

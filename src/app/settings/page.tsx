@@ -8,6 +8,7 @@ import { AlertTriangle, Loader2, User as UserIcon } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import Button from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/States";
+import PageHeader from "@/components/layout/PageHeader";
 
 export default function SettingsPage() {
   const { user, loading, configured } = useAuth();
@@ -67,10 +68,15 @@ export default function SettingsPage() {
   const name = (user.user_metadata?.full_name as string | undefined) ?? "Reader";
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-h1 font-semibold tracking-tight">Settings</h1>
+    <div>
+      <PageHeader
+        eyebrow="Account"
+        title="Settings"
+        description="Your profile and the data Novella keeps for you."
+      />
 
-      <section id="profile" className="mt-8 rounded-md border border-border bg-surface p-6 scroll-mt-24">
+      <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+      <section id="profile" className="rounded-md border border-border bg-surface p-6 scroll-mt-24">
         <h2 className="font-display text-h3 font-semibold">My Profile</h2>
         <div className="mt-4 flex items-center gap-4">
           <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-accent-soft">
@@ -126,6 +132,7 @@ export default function SettingsPage() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

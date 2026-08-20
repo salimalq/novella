@@ -3,6 +3,13 @@ import type Groq from "groq-sdk";
 import { getGroqClient, CHAT_MODEL } from "@/lib/groq";
 import { searchBooks } from "@/lib/books-api";
 import { Book } from "@/lib/types";
+import {
+  LIMITS,
+  checkRateLimit,
+  rateLimitedResponse,
+  withRateLimitHeaders,
+  isBodyTooLarge,
+} from "@/lib/rate-limit";
 
 const SYSTEM_PROMPT = `You are the AI reading companion for Novella, a book discovery website. You help readers find their next book.
 
@@ -63,6 +70,96 @@ interface IncomingMessage {
   text: string;
 }
 
+/*
+ * Every one of these caps exists because the request body is turned into
+ * tokens we pay for. Unbounded, a single POST carrying ten thousand messages
+ * becomes an unbounded bill — and this endpoint can spend up to six Groq
+ * completions per call, so it is the most expensive thing on the site to
+ * leave open.
+ */
+const MAX_BODY_BYTES = 256 * 1024;
+const MAX_MESSAGES = 40;
+const MAX_MESSAGE_CHARS = 4_000;
+const MAX_TOTAL_CHARS = 24_000;
+const MAX_LIBRARY_ENTRIES = 50;
+const MAX_LIBRARY_FIELD_CHARS = 300;
+
+/** Trims a caller-supplied string to a sane length, or drops it entirely. */
+function cleanString(value: unknown, max: number): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, max);
+}
+
+type ValidationError = { error: string; status: number };
+
+/**
+ * Accepts only what the chat UI actually sends. Anything else is rejected
+ * rather than coerced — a malformed history is a bug or an attack, and
+ * neither is worth forwarding to a paid API.
+ */
+function parseHistory(raw: unknown): IncomingMessage[] | ValidationError {
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return { error: "No messages provided", status: 400 };
+  }
+  if (raw.length > MAX_MESSAGES) {
+    return { error: "That conversation is too long. Start a new one to continue.", status: 413 };
+  }
+
+  const messages: IncomingMessage[] = [];
+  let totalChars = 0;
+
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") {
+      return { error: "Malformed message in history", status: 400 };
+    }
+    const { role, text } = entry as { role?: unknown; text?: unknown };
+    if (role !== "user" && role !== "assistant") {
+      return { error: "Malformed message in history", status: 400 };
+    }
+    // Rejected rather than truncated: quietly clipping someone's question and
+    // answering the first 4,000 characters is worse than telling them it was
+    // too long. Cost is bounded either way.
+    if (typeof text === "string" && text.trim().length > MAX_MESSAGE_CHARS) {
+      return { error: "That message is too long. Try asking something shorter.", status: 413 };
+    }
+    const cleaned = cleanString(text, MAX_MESSAGE_CHARS);
+    if (cleaned === null) continue;
+
+    totalChars += cleaned.length;
+    if (totalChars > MAX_TOTAL_CHARS) {
+      return { error: "That conversation is too long. Start a new one to continue.", status: 413 };
+    }
+    messages.push({ role, text: cleaned });
+  }
+
+  if (messages.length === 0) {
+    return { error: "No messages provided", status: 400 };
+  }
+  return messages;
+}
+
+/** The library is context, not instructions — take titles and authors only. */
+function parseLibrarySide(raw: unknown): LibrarySummaryBook[] {
+  if (!Array.isArray(raw)) return [];
+  const out: LibrarySummaryBook[] = [];
+  for (const entry of raw.slice(0, MAX_LIBRARY_ENTRIES)) {
+    if (!entry || typeof entry !== "object") continue;
+    const { title, authors } = entry as { title?: unknown; authors?: unknown };
+    const cleanTitle = cleanString(title, MAX_LIBRARY_FIELD_CHARS);
+    if (!cleanTitle) continue;
+    const cleanAuthors = Array.isArray(authors)
+      ? authors
+          .slice(0, 5)
+          .map((a) => cleanString(a, MAX_LIBRARY_FIELD_CHARS))
+          .filter((a): a is string => a !== null)
+      : [];
+    out.push({ title: cleanTitle, authors: cleanAuthors });
+  }
+  return out;
+}
+
 interface LibrarySummaryBook {
   title: string;
   authors: string[];
@@ -89,6 +186,20 @@ function buildLibrarySystemNote(library?: {
 }
 
 export async function POST(request: NextRequest) {
+  // Checked before anything else: an unconfigured key or a huge body should
+  // not cost a rate-limit slot, and a limited caller should not reach Groq.
+  const rate = checkRateLimit(request, LIMITS.aiChat);
+  if (!rate.ok) {
+    return rateLimitedResponse(
+      rate,
+      "You're sending messages faster than the librarian can read. Try again shortly."
+    );
+  }
+
+  if (isBodyTooLarge(request, MAX_BODY_BYTES)) {
+    return NextResponse.json({ error: "That request is too large." }, { status: 413 });
+  }
+
   let client;
   try {
     client = getGroqClient();
@@ -99,13 +210,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = await request.json();
-  const history: IncomingMessage[] = body.messages ?? [];
-  const librarySystemNote = buildLibrarySystemNote(body.library);
-
-  if (history.length === 0) {
-    return NextResponse.json({ error: "No messages provided" }, { status: 400 });
+  let body: { messages?: unknown; library?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Malformed request body" }, { status: 400 });
   }
+
+  const parsed = parseHistory(body.messages);
+  if (!Array.isArray(parsed)) {
+    return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+  }
+  const history = parsed;
+
+  const rawLibrary = (body.library ?? {}) as { myBooks?: unknown; wantToRead?: unknown };
+  const myBooks = parseLibrarySide(rawLibrary.myBooks);
+  const wantToRead = parseLibrarySide(rawLibrary.wantToRead);
+  const librarySystemNote =
+    myBooks.length || wantToRead.length ? buildLibrarySystemNote({ myBooks, wantToRead }) : "";
 
   const messages: Groq.Chat.Completions.ChatCompletionMessageParam[] = [
     { role: "system", content: SYSTEM_PROMPT + librarySystemNote },
@@ -227,10 +349,15 @@ export async function POST(request: NextRequest) {
 
   const books = recommendedIds.map((id) => bookCache.get(id)).filter((b): b is Book => Boolean(b));
 
-  return NextResponse.json({
-    reply: sanitizeReply(finalText) || "I couldn't come up with a good answer for that — could you rephrase?",
-    books,
-  });
+  return withRateLimitHeaders(
+    NextResponse.json({
+      reply:
+        sanitizeReply(finalText) ||
+        "I couldn't come up with a good answer for that — could you rephrase?",
+      books,
+    }),
+    rate
+  );
 }
 
 const PRESENT_RECOMMENDATIONS_TOOL = TOOLS[1];

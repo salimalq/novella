@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { BookMarked } from "lucide-react";
 import Button from "@/components/ui/Button";
+import { SPRING } from "@/lib/motion";
 
 export default function MigratePrompt({
   count,
@@ -16,7 +17,7 @@ export default function MigratePrompt({
       <motion.div
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ type: "spring", stiffness: 320, damping: 30 }}
+        transition={SPRING}
         className="w-full max-w-sm rounded-md bg-surface p-6 text-center shadow-e3"
       >
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent">

@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { Inter, Fraunces } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import FooterGate from "@/components/layout/FooterGate";
 import BookModal from "@/components/book/BookModal";
 import FloatingAIButton from "@/components/layout/FloatingAIButton";
 import AuthProvider from "@/components/auth/AuthProvider";
+import MotionProvider from "@/components/layout/MotionProvider";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -42,12 +45,28 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <AuthProvider>
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <BookModal />
-          <FloatingAIButton />
-        </AuthProvider>
+        <MotionProvider>
+          <AuthProvider>
+            {/* Off-screen until focused — the first tab stop on every page,
+                so keyboard users can skip the nav and the search field. */}
+            <a
+              href="#main"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2.5 focus:text-meta focus:font-medium focus:text-accent-foreground focus:shadow-e3"
+            >
+              Skip to content
+            </a>
+
+            <Navbar />
+            <main id="main" tabIndex={-1} className="flex-1">
+              {children}
+            </main>
+            <FooterGate>
+              <Footer />
+            </FooterGate>
+            <BookModal />
+            <FloatingAIButton />
+          </AuthProvider>
+        </MotionProvider>
       </body>
     </html>
   );

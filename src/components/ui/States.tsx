@@ -74,17 +74,33 @@ export function EmptyState({
   showGhostShelf?: boolean;
 }) {
   return (
+    // Elements arrive in reading order — mark, then message, then the way out.
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      {showGhostShelf ? (
-        <GhostShelf />
-      ) : (
-        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-surface-raised text-muted">
-          {icon ?? <BookOpen size={22} strokeWidth={1.5} />}
+      <div className="animate-card-in">
+        {showGhostShelf ? (
+          <GhostShelf />
+        ) : (
+          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-surface-raised text-muted">
+            {icon ?? <BookOpen size={22} strokeWidth={1.5} />}
+          </div>
+        )}
+      </div>
+      <h3 className="animate-card-in font-display text-h3 font-semibold" style={{ animationDelay: "0.06s" }}>
+        {title}
+      </h3>
+      {description && (
+        <p
+          className="animate-card-in mt-2 max-w-sm text-meta leading-relaxed text-muted text-pretty"
+          style={{ animationDelay: "0.12s" }}
+        >
+          {description}
+        </p>
+      )}
+      {action && (
+        <div className="animate-card-in mt-6" style={{ animationDelay: "0.18s" }}>
+          {action}
         </div>
       )}
-      <h3 className="font-display text-h3 font-semibold">{title}</h3>
-      {description && <p className="mt-2 max-w-sm text-meta leading-relaxed text-muted text-pretty">{description}</p>}
-      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }
@@ -100,13 +116,20 @@ export function ErrorState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-danger/10 text-danger">
+      <div className="animate-card-in mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-danger/10 text-danger">
         <AlertTriangle size={22} strokeWidth={1.5} />
       </div>
-      <h3 className="font-display text-h3 font-semibold">{title}</h3>
-      <p className="mt-2 max-w-sm text-meta leading-relaxed text-muted text-pretty">{description}</p>
+      <h3 className="animate-card-in font-display text-h3 font-semibold" style={{ animationDelay: "0.06s" }}>
+        {title}
+      </h3>
+      <p
+        className="animate-card-in mt-2 max-w-sm text-meta leading-relaxed text-muted text-pretty"
+        style={{ animationDelay: "0.12s" }}
+      >
+        {description}
+      </p>
       {onRetry && (
-        <div className="mt-6">
+        <div className="animate-card-in mt-6" style={{ animationDelay: "0.18s" }}>
           <Button variant="outline" onClick={onRetry}>
             Try again
           </Button>

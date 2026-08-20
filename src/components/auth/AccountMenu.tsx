@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { AnimatePresence, motion } from "framer-motion";
 import { User as UserIcon, BookMarked, BookPlus, Settings, LogOut } from "lucide-react";
 import { useAuth } from "./AuthProvider";
+import { popover } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export default function AccountMenu() {
@@ -54,8 +56,14 @@ export default function AccountMenu() {
         )}
       </button>
 
+      <AnimatePresence>
       {open && (
-        <div
+        <motion.div
+          variants={popover}
+          initial="hidden"
+          animate="show"
+          exit="exit"
+          style={{ transformOrigin: "top right" }}
           className={cn(
             "absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-md border border-border bg-surface py-1.5 shadow-e3"
           )}
@@ -87,8 +95,9 @@ export default function AccountMenu() {
           >
             <LogOut size={15} /> Sign Out
           </button>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
