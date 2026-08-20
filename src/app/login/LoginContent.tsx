@@ -58,28 +58,29 @@ export default function LoginContent() {
       <div className="w-full max-w-sm text-center">
         <Link href="/" className="mb-8 inline-flex items-center gap-2">
           <BookHeart size={28} className="text-accent" strokeWidth={2} />
-          <span className="font-display text-2xl font-semibold">Novella</span>
+          <span className="font-display text-h2 font-semibold tracking-tight">Novella</span>
         </Link>
 
-        <h1 className="font-display text-2xl font-semibold leading-tight text-balance sm:text-3xl">
+        <h1 className="font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-balance sm:text-h1">
           Your personal library, everywhere.
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">
-          Sign in to keep your books and reading lists synchronized across all your devices.
+        <p className="mx-auto mt-3.5 max-w-sm text-body leading-relaxed text-muted text-pretty">
+          Sign in to keep your books and reading lists in sync across every device.
         </p>
 
-        <div className="mt-8">
+        <div className="mt-9">
           {!configured ? (
-            <div className="rounded-xl border border-dashed border-border bg-surface-raised p-4 text-sm text-muted">
+            <div className="rounded-md border border-dashed border-border bg-surface-raised p-4 text-meta leading-relaxed text-muted">
               Cloud sign-in isn&apos;t configured yet for this site. Your library still works locally on this
-              device — see <code className="rounded bg-background px-1 py-0.5 text-xs">.env.local.example</code>{" "}
+              device — see{" "}
+              <code className="rounded-sm bg-background px-1.5 py-0.5 text-micro">.env.local.example</code>{" "}
               to enable accounts.
             </div>
           ) : (
             <button
               onClick={handleGoogleSignIn}
               disabled={signingIn}
-              className="flex w-full items-center justify-center gap-3 rounded-lg border border-border bg-surface px-5 py-3 text-sm font-medium shadow-sm transition-colors hover:bg-surface-raised disabled:opacity-60"
+              className="flex h-12 w-full items-center justify-center gap-3 rounded-md border border-border bg-surface px-5 text-meta font-medium shadow-e1 transition-[background-color,box-shadow,transform] duration-200 hover:bg-surface-raised hover:shadow-e2 active:scale-[0.985] disabled:opacity-60"
             >
               {signingIn ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
               Continue with Google
@@ -87,11 +88,16 @@ export default function LoginContent() {
           )}
 
           {authError && (
-            <p className="mt-4 text-xs text-danger">Something went wrong signing you in. Please try again.</p>
+            <p className="mt-4 text-meta text-danger">
+              Something went wrong signing you in. Please try again.
+            </p>
           )}
         </div>
 
-        <Link href="/" className="mt-8 inline-block text-xs font-medium text-muted hover:text-accent">
+        <Link
+          href="/"
+          className="mt-9 inline-block rounded-sm text-meta font-medium text-muted transition-colors hover:text-accent"
+        >
           Continue without an account
         </Link>
       </div>

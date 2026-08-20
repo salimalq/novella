@@ -17,7 +17,7 @@ export default function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center whitespace-nowrap rounded-sm px-2 py-0.5 text-micro font-medium",
         styles[variant],
         className
       )}

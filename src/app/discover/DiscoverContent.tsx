@@ -75,36 +75,45 @@ export default function DiscoverContent() {
     router.replace(`/discover${params.toString() ? `?${params}` : ""}`, { scroll: false });
   };
 
-  const title = query ? `Results for "${query}"` : genreBySlug(genre)?.label ?? "Discover Books";
+  const genreLabel = genreBySlug(genre)?.label;
+  const title = query ? `Results for “${query}”` : genreLabel ?? "Discover Books";
+  const subtitle = query
+    ? "Refine with the controls below, or start a new search."
+    : genreLabel
+      ? `The best of ${genreLabel.toLowerCase()}, sorted your way.`
+      : "Follow your curiosity — by popularity, rating, genre, or what's new.";
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mb-6">
-        <h1 className="font-display text-2xl font-semibold sm:text-3xl">{title}</h1>
-        <p className="mt-1 text-sm text-muted">
-          Explore by popularity, rating, genre, or brand-new releases.
-        </p>
-        <div className="mt-4 max-w-md sm:hidden">
+    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
+      <header className="mb-7">
+        <h1 className="font-display text-h1 font-semibold tracking-tight text-balance">{title}</h1>
+        <p className="mt-1.5 text-meta text-muted">{subtitle}</p>
+        <div className="mt-5 max-w-xl md:hidden">
           <SearchBar />
         </div>
-      </div>
+      </header>
 
-      <div className="mb-6">
+      <div className="mb-8">
         <Filters sort={sort} genre={genre} onSortChange={setSort} onGenreChange={handleGenreChange} />
       </div>
 
       {loading ? (
-        <GridSkeleton />
+        <GridSkeleton count={15} />
       ) : error ? (
         <ErrorState onRetry={() => fetchPage(0, true)} />
       ) : (
         <>
           <BookGrid books={books} query={query} />
           {hasMore && books.length > 0 && (
-            <div className="mt-10 flex justify-center">
-              <Button variant="outline" onClick={() => fetchPage(startIndex, false)} disabled={loadingMore}>
+            <div className="mt-12 flex justify-center">
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => fetchPage(startIndex, false)}
+                disabled={loadingMore}
+              >
                 {loadingMore && <Loader2 size={15} className="animate-spin" />}
-                Load more books
+                {loadingMore ? "Loading…" : "Load more books"}
               </Button>
             </div>
           )}

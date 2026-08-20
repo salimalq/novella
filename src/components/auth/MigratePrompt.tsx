@@ -17,13 +17,13 @@ export default function MigratePrompt({
         initial={{ opacity: 0, y: 16, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 320, damping: 30 }}
-        className="w-full max-w-sm rounded-xl bg-surface p-6 text-center shadow-2xl"
+        className="w-full max-w-sm rounded-md bg-surface p-6 text-center shadow-e3"
       >
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent">
           <BookMarked size={22} />
         </div>
-        <h2 className="font-display text-lg font-semibold">Bring your books with you?</h2>
-        <p className="mt-2 text-sm text-muted">
+        <h2 className="font-display text-h3 font-semibold">Bring your books with you?</h2>
+        <p className="mt-2 text-meta text-muted">
           We found {count} book{count === 1 ? "" : "s"} saved on this device. Add{" "}
           {count === 1 ? "it" : "them"} to your account so they sync everywhere?
         </p>

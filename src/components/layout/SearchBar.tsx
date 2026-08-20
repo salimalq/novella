@@ -2,13 +2,28 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Loader2, X } from "lucide-react";
+import { Search, Loader2, X, CornerDownLeft } from "lucide-react";
 import { Book } from "@/lib/types";
 import { useModalStore } from "@/store/modal-store";
 import RatingStars from "@/components/ui/RatingStars";
 import { cn } from "@/lib/utils";
 
-export default function SearchBar({ className, mobile = false }: { className?: string; mobile?: boolean }) {
+interface SearchBarProps {
+  className?: string;
+  mobile?: boolean;
+  /** "lg" is the hero treatment — the primary entry point into the product. */
+  size?: "md" | "lg";
+  placeholder?: string;
+  autoFocus?: boolean;
+}
+
+export default function SearchBar({
+  className,
+  mobile = false,
+  size = "md",
+  placeholder = "Search titles, authors, genres…",
+  autoFocus = false,
+}: SearchBarProps) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Book[]>([]);
   const [loading, setLoading] = useState(false);
@@ -16,8 +31,11 @@ export default function SearchBar({ className, mobile = false }: { className?: s
   const [open, setOpen] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const openModal = useModalStore((s) => s.open);
   const router = useRouter();
+
+  const isLarge = size === "lg";
 
   useEffect(() => {
     if (query.trim().length < 2) {
@@ -58,28 +76,66 @@ export default function SearchBar({ className, mobile = false }: { className?: s
     e.preventDefault();
     if (!query.trim()) return;
     setOpen(false);
+    inputRef.current?.blur();
     router.push(`/discover?q=${encodeURIComponent(query)}`);
   };
 
   return (
     <div ref={containerRef} className={cn("relative w-full", className)}>
-      <form onSubmit={handleSubmit} className="relative">
-        <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+      <form onSubmit={handleSubmit} className="relative" role="search">
+        <Search
+          size={isLarge ? 19 : 16}
+          className={cn(
+            "pointer-events-none absolute top-1/2 -translate-y-1/2 text-muted",
+            isLarge ? "left-4" : "left-3.5"
+          )}
+        />
         <input
+          ref={inputRef}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => setOpen(true)}
-          placeholder="Search titles, authors, genres..."
-          className="w-full rounded-lg border border-border bg-surface-raised py-2.5 pl-10 pr-9 text-sm outline-none transition-shadow focus:ring-2 focus:ring-accent/40"
+          onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+          placeholder={placeholder}
+          aria-label="Search books"
+          autoFocus={autoFocus}
+          className={cn(
+            "w-full rounded-md border border-border bg-surface text-foreground outline-none",
+            "placeholder:text-muted",
+            "transition-[box-shadow,border-color] duration-200",
+            "focus:border-accent/40 focus:shadow-e2",
+            isLarge ? "h-14 pl-12 pr-24 text-body shadow-e1" : "h-10 pl-10 pr-9 text-meta"
+          )}
         />
+
         {query && (
           <button
             type="button"
-            onClick={() => setQuery("")}
-            aria-label="Clear"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
+            onClick={() => {
+              setQuery("");
+              inputRef.current?.focus();
+            }}
+            aria-label="Clear search"
+            className={cn(
+              "absolute top-1/2 -translate-y-1/2 rounded-sm p-1 text-muted transition-colors hover:text-foreground",
+              isLarge ? "right-[5.5rem]" : "right-2.5"
+            )}
           >
-            <X size={15} />
+            <X size={isLarge ? 17 : 15} />
+          </button>
+        )}
+
+        {isLarge && (
+          <button
+            type="submit"
+            className={cn(
+              "absolute right-2 top-1/2 flex h-10 -translate-y-1/2 items-center gap-1.5 rounded-sm px-3.5",
+              "bg-accent text-meta font-medium text-accent-foreground",
+              "transition-[filter,transform] duration-200 hover:brightness-110 active:scale-[0.98]"
+            )}
+          >
+            Search
+            <CornerDownLeft size={13} className="hidden sm:block opacity-70" />
           </button>
         )}
       </form>
@@ -87,29 +143,34 @@ export default function SearchBar({ className, mobile = false }: { className?: s
       {open && query.trim().length >= 2 && (
         <div
           className={cn(
-            "absolute z-40 mt-2 max-h-[70vh] w-full overflow-y-auto rounded-xl border border-border bg-surface p-2 shadow-2xl",
-            mobile ? "left-0" : "min-w-[380px]"
+            "absolute z-40 mt-2 max-h-[68vh] w-full overflow-y-auto rounded-lg border border-border bg-surface p-1.5 shadow-e3",
+            mobile ? "left-0" : "min-w-[22rem]"
           )}
         >
           {loading && (
-            <div className="flex items-center gap-2 px-3 py-4 text-sm text-muted">
-              <Loader2 size={15} className="animate-spin" /> Searching...
+            <div className="flex items-center gap-2 px-3 py-5 text-meta text-muted">
+              <Loader2 size={15} className="animate-spin" /> Searching…
             </div>
           )}
+
           {!loading && error && (
-            <div className="flex flex-col items-start gap-2 px-3 py-4 text-sm text-muted">
-              <span>Search failed. Please try again.</span>
+            <div className="flex flex-col items-start gap-2 px-3 py-5 text-meta text-muted">
+              <span>Search didn&apos;t respond. Try again in a moment.</span>
               <button
                 onClick={() => setRetryTick((t) => t + 1)}
-                className="font-medium text-accent hover:underline"
+                className="rounded-sm font-medium text-accent hover:underline"
               >
                 Retry
               </button>
             </div>
           )}
+
           {!loading && !error && results.length === 0 && (
-            <div className="px-3 py-4 text-sm text-muted">No books found for &quot;{query}&quot;.</div>
+            <div className="px-3 py-5 text-meta text-muted">
+              No books match “{query}”.
+            </div>
           )}
+
           {!loading &&
             !error &&
             results.map((book) => (
@@ -119,27 +180,30 @@ export default function SearchBar({ className, mobile = false }: { className?: s
                   openModal(book);
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-surface-raised"
+                className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-surface-raised"
               >
-                <div className="h-14 w-10 shrink-0 overflow-hidden rounded bg-accent-soft">
+                <div className="h-14 w-[2.35rem] shrink-0 overflow-hidden rounded-sm bg-accent-soft shadow-e1">
                   {book.thumbnail && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={book.thumbnail} alt="" className="h-full w-full object-cover" />
+                    <img src={book.thumbnail} alt="" loading="lazy" className="h-full w-full object-cover" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{book.title}</p>
-                  <p className="truncate text-xs text-muted">{book.authors.join(", ")}</p>
-                  <RatingStars rating={book.averageRating} showCount={false} />
+                  <p className="truncate font-display text-meta font-semibold">{book.title}</p>
+                  <p className="truncate text-micro text-muted">{book.authors.join(", ")}</p>
+                  <div className="mt-0.5">
+                    <RatingStars rating={book.averageRating} showCount={false} hideWhenEmpty />
+                  </div>
                 </div>
               </button>
             ))}
-          {!loading && results.length > 0 && (
+
+          {!loading && !error && results.length > 0 && (
             <button
               onClick={handleSubmit}
-              className="mt-1 w-full rounded-lg px-3 py-2 text-center text-xs font-medium text-accent hover:bg-surface-raised"
+              className="mt-1 w-full rounded-md px-3 py-2.5 text-center text-meta font-medium text-accent transition-colors hover:bg-surface-raised"
             >
-              See all results for &quot;{query}&quot;
+              See all results for “{query}”
             </button>
           )}
         </div>

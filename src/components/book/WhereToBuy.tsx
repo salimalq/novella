@@ -115,60 +115,66 @@ export default function WhereToBuy({ book }: { book: Book }) {
 
   return (
     <div>
-      <h3 className="font-display text-base font-medium">Where to Buy</h3>
+      <h3 className="font-display text-h3 font-semibold">Where to Buy</h3>
 
       {loading && (
-        <div className="mt-3 flex items-center gap-2 text-sm text-muted">
-          <Loader2 size={15} className="animate-spin" /> Finding the best deal...
+        <div className="mt-3 flex items-center gap-2 text-meta text-muted">
+          <Loader2 size={15} className="animate-spin" /> Finding the best deal…
         </div>
       )}
 
       {!loading && error && (
-        <p className="mt-3 text-sm text-muted">Couldn&apos;t load pricing right now. Please try again later.</p>
+        <p className="mt-3 text-meta text-muted">
+          Pricing didn&apos;t load just now. It&apos;s usually back within a moment.
+        </p>
       )}
 
       {!loading && !error && winner && (
-        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-accent bg-accent-soft/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-3.5 flex flex-col gap-4 rounded-md border border-accent/30 bg-accent-soft/40 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-sm bg-accent px-2 py-0.5 text-micro font-semibold text-accent-foreground">
               <Tag size={11} /> Amazon
             </span>
 
-            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               {winner.priceAvailable && winner.price !== null ? (
                 <>
-                  <span className="text-xl font-semibold text-foreground">
+                  <span className="font-display text-h2 font-semibold tabular-nums text-foreground">
                     {formatMoney(winner.price, winner.currency)}
                   </span>
-                  <span className="text-sm text-muted">via {winner.retailer}</span>
+                  <span className="text-meta text-muted">via {winner.retailer}</span>
                 </>
               ) : (
-                <span className="text-sm font-medium text-muted">Price shown on {winner.retailer}</span>
+                <span className="text-body font-medium text-foreground">
+                  Price shown on {winner.retailer}
+                </span>
               )}
-              {condition && <span className="text-xs text-muted">· {condition}</span>}
+              {condition && <span className="text-micro text-muted">· {condition}</span>}
             </div>
 
             {winner.priceAvailable && winner.shippingKnown && (
-              <p className="mt-0.5 text-xs text-muted">
-                {winner.shipping === 0 ? "Free shipping" : `+ ${formatMoney(winner.shipping ?? 0, winner.currency)} shipping`}
+              <p className="mt-1 text-micro text-muted">
+                {winner.shipping === 0
+                  ? "Free shipping"
+                  : `+ ${formatMoney(winner.shipping ?? 0, winner.currency)} shipping`}
               </p>
             )}
-            {updated && <p className="mt-0.5 text-[11px] text-muted">{updated}</p>}
+            {updated && <p className="mt-1 text-micro text-muted">{updated}</p>}
           </div>
 
           <a
             href={winner.url}
             target="_blank"
             rel="noopener noreferrer sponsored"
-            className="flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground transition-transform hover:scale-[1.02]"
+            className="flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-md bg-accent px-5 text-meta font-medium text-accent-foreground shadow-e1 transition-[filter,box-shadow,transform] duration-200 hover:brightness-[1.08] hover:shadow-e2 active:scale-[0.985]"
           >
-            {winner.priceAvailable ? "View Best Deal" : "View Book"}
+            {winner.priceAvailable ? "View Best Deal" : "View on Amazon"}
             <ExternalLink size={14} />
           </a>
         </div>
       )}
 
-      <p className="mt-3 text-xs text-muted">
+      <p className="mt-3 text-micro leading-relaxed text-muted">
         Prices change frequently and are shown as last checked, not guaranteed.
         {data?.hasAffiliateLinks && " Some links are affiliate links — we may earn a commission at no extra cost to you."}
       </p>

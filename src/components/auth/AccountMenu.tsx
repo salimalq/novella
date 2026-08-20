@@ -21,14 +21,14 @@ export default function AccountMenu() {
   }, []);
 
   if (loading) {
-    return <div className="h-9 w-9 shrink-0 animate-shimmer rounded-full" />;
+    return <div className="h-10 w-10 shrink-0 animate-shimmer rounded-full" />;
   }
 
   if (!user) {
     return (
       <Link
         href="/login"
-        className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium transition-colors hover:bg-surface-raised"
+        className="flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-border px-3 text-meta font-medium transition-colors hover:bg-surface-raised"
       >
         <UserIcon size={15} /> Sign in
       </Link>
@@ -43,7 +43,7 @@ export default function AccountMenu() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label="Account menu"
-        className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full ring-1 ring-border transition-shadow hover:ring-accent"
+        className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full ring-1 ring-border transition-shadow hover:ring-accent"
       >
         {avatarUrl ? (
           <Image src={avatarUrl} alt={name} width={36} height={36} className="h-full w-full object-cover" />
@@ -57,12 +57,12 @@ export default function AccountMenu() {
       {open && (
         <div
           className={cn(
-            "absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-xl border border-border bg-surface py-1.5 shadow-2xl"
+            "absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-md border border-border bg-surface py-1.5 shadow-e3"
           )}
         >
           <div className="border-b border-border px-3.5 py-2.5">
-            <p className="truncate text-sm font-medium">{name}</p>
-            {user.email && <p className="truncate text-xs text-muted">{user.email}</p>}
+            <p className="truncate text-meta font-medium">{name}</p>
+            {user.email && <p className="truncate text-micro text-muted">{user.email}</p>}
           </div>
 
           <MenuLink href="/settings#profile" icon={<UserIcon size={15} />} onClick={() => setOpen(false)}>
@@ -83,7 +83,7 @@ export default function AccountMenu() {
               setOpen(false);
               void signOut();
             }}
-            className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-danger hover:bg-surface-raised"
+            className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-meta text-danger hover:bg-surface-raised"
           >
             <LogOut size={15} /> Sign Out
           </button>
@@ -108,7 +108,7 @@ function MenuLink({
     <Link
       href={href}
       onClick={onClick}
-      className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-foreground hover:bg-surface-raised"
+      className="flex items-center gap-2.5 px-3.5 py-2 text-meta text-foreground hover:bg-surface-raised"
     >
       {icon} {children}
     </Link>

@@ -1,21 +1,27 @@
 import { AlertTriangle, BookOpen, SearchX } from "lucide-react";
 import Button from "./Button";
+import { cn } from "@/lib/utils";
 
-export function BookCardSkeleton() {
+const CARD_WIDTH = {
+  sm: "w-[8.5rem] sm:w-[9.5rem]",
+  md: "w-[10rem] sm:w-[11rem]",
+} as const;
+
+export function BookCardSkeleton({ size = "md" }: { size?: "sm" | "md" }) {
   return (
-    <div className="w-40 sm:w-44 shrink-0">
-      <div className="aspect-[2/3] rounded-lg animate-shimmer" />
-      <div className="mt-2 h-3.5 w-4/5 rounded animate-shimmer" />
-      <div className="mt-1.5 h-3 w-3/5 rounded animate-shimmer" />
+    <div className={cn("shrink-0", CARD_WIDTH[size])}>
+      <div className="aspect-[2/3] rounded-md animate-shimmer" />
+      <div className="mt-3 h-3.5 w-[85%] rounded-sm animate-shimmer" />
+      <div className="mt-1.5 h-3 w-[55%] rounded-sm animate-shimmer" />
     </div>
   );
 }
 
-export function CarouselSkeleton({ count = 6 }: { count?: number }) {
+export function CarouselSkeleton({ count = 7, size = "md" }: { count?: number; size?: "sm" | "md" }) {
   return (
-    <div className="flex gap-4 overflow-hidden px-1">
+    <div className="scrollbar-none flex gap-5 overflow-hidden pb-2">
       {Array.from({ length: count }).map((_, i) => (
-        <BookCardSkeleton key={i} />
+        <BookCardSkeleton key={i} size={size} />
       ))}
     </div>
   );
@@ -23,9 +29,32 @@ export function CarouselSkeleton({ count = 6 }: { count?: number }) {
 
 export function GridSkeleton({ count = 12 }: { count?: number }) {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-4 gap-y-8">
+    <div className="grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {Array.from({ length: count }).map((_, i) => (
-        <BookCardSkeleton key={i} />
+        <div key={i}>
+          <div className="aspect-[2/3] rounded-md animate-shimmer" />
+          <div className="mt-3 h-3.5 w-[85%] rounded-sm animate-shimmer" />
+          <div className="mt-1.5 h-3 w-[55%] rounded-sm animate-shimmer" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Ghosted covers that hint at what a filled shelf will look like. */
+function GhostShelf() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none mb-8 flex justify-center gap-3 opacity-[0.35]">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div
+          key={i}
+          className={cn(
+            "aspect-[2/3] w-14 rounded-md border border-dashed border-border bg-surface-raised sm:w-16",
+            i === 0 && "hidden sm:block",
+            i === 4 && "hidden sm:block"
+          )}
+          style={{ transform: `translateY(${Math.abs(i - 2) * 5}px)` }}
+        />
       ))}
     </div>
   );
@@ -36,27 +65,33 @@ export function EmptyState({
   title,
   description,
   action,
+  showGhostShelf = false,
 }: {
   icon?: React.ReactNode;
   title: string;
   description?: string;
   action?: React.ReactNode;
+  showGhostShelf?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-16 px-6">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-surface-raised text-muted">
-        {icon ?? <BookOpen size={26} strokeWidth={1.5} />}
-      </div>
-      <h3 className="font-display text-lg font-medium">{title}</h3>
-      {description && <p className="mt-1.5 max-w-sm text-sm text-muted">{description}</p>}
-      {action && <div className="mt-5">{action}</div>}
+    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+      {showGhostShelf ? (
+        <GhostShelf />
+      ) : (
+        <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-surface-raised text-muted">
+          {icon ?? <BookOpen size={22} strokeWidth={1.5} />}
+        </div>
+      )}
+      <h3 className="font-display text-h3 font-semibold">{title}</h3>
+      {description && <p className="mt-2 max-w-sm text-meta leading-relaxed text-muted text-pretty">{description}</p>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }
 
 export function ErrorState({
-  title = "Something went wrong",
-  description = "We couldn't load this right now. Please try again.",
+  title = "That didn't load",
+  description = "The book catalogue didn't respond just then. It's usually back within a moment.",
   onRetry,
 }: {
   title?: string;
@@ -64,14 +99,14 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-16 px-6">
-      <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-danger/10 text-danger">
-        <AlertTriangle size={26} strokeWidth={1.5} />
+    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-danger/10 text-danger">
+        <AlertTriangle size={22} strokeWidth={1.5} />
       </div>
-      <h3 className="font-display text-lg font-medium">{title}</h3>
-      <p className="mt-1.5 max-w-sm text-sm text-muted">{description}</p>
+      <h3 className="font-display text-h3 font-semibold">{title}</h3>
+      <p className="mt-2 max-w-sm text-meta leading-relaxed text-muted text-pretty">{description}</p>
       {onRetry && (
-        <div className="mt-5">
+        <div className="mt-6">
           <Button variant="outline" onClick={onRetry}>
             Try again
           </Button>
@@ -84,11 +119,11 @@ export function ErrorState({
 export function NoResultsState({ query }: { query?: string }) {
   return (
     <EmptyState
-      icon={<SearchX size={26} strokeWidth={1.5} />}
-      title="No books found"
+      icon={<SearchX size={22} strokeWidth={1.5} />}
+      title={query ? `Nothing found for “${query}”` : "No books found"}
       description={
         query
-          ? `We couldn't find anything matching "${query}". Try a different title, author, or genre.`
+          ? "Try a different spelling, a shorter phrase, or search by author instead."
           : "Try adjusting your search or filters."
       }
     />

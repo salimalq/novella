@@ -16,7 +16,7 @@ export default function AIPage() {
           <button
             onClick={() => setTab("chat")}
             className={cn(
-              "flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+              "flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-meta font-medium transition-colors",
               tab === "chat" ? "border-accent text-accent" : "border-transparent text-muted hover:text-foreground"
             )}
           >
@@ -25,7 +25,7 @@ export default function AIPage() {
           <button
             onClick={() => setTab("scan")}
             className={cn(
-              "flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+              "flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-meta font-medium transition-colors",
               tab === "scan" ? "border-accent text-accent" : "border-transparent text-muted hover:text-foreground"
             )}
           >

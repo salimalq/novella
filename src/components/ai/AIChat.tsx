@@ -99,38 +99,43 @@ export default function AIChat() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+      <div className="flex-1 overflow-y-auto px-4 py-8 sm:px-6">
         {messages.length === 0 ? (
-          <div className="mx-auto flex h-full max-w-lg flex-col items-center justify-center text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent">
-              <Sparkles size={26} />
+          <div className="mx-auto flex h-full max-w-xl flex-col items-center justify-center text-center">
+            <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent shadow-e1">
+              <Sparkles size={24} />
             </div>
-            <h2 className="font-display text-xl font-semibold">Your AI reading companion</h2>
-            <p className="mt-2 text-sm text-muted">
-              Describe a mood, a plot, or a book you loved — I&apos;ll find real books that fit and explain why.
+            <h2 className="font-display text-h2 font-semibold tracking-tight">Your reading companion</h2>
+            <p className="mt-2.5 max-w-md text-body leading-relaxed text-muted text-pretty">
+              Describe a mood, a plot, or a book you loved. Every recommendation is a real book
+              from the catalogue — never invented.
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-2">
+
+            <div className="mt-8 grid w-full gap-2 sm:grid-cols-2">
               {SUGGESTED_PROMPTS.map((p) => (
                 <button
                   key={p}
                   onClick={() => send(p)}
-                  className="rounded-full border border-border bg-surface px-3.5 py-2 text-xs font-medium text-muted transition-colors hover:border-accent hover:text-accent"
+                  className="group rounded-md border border-border bg-surface px-4 py-3 text-left text-meta text-muted shadow-e1 transition-[transform,border-color,color] duration-200 hover:-translate-y-0.5 hover:border-accent/40 hover:text-foreground"
                 >
+                  <span className="mr-1.5 text-accent opacity-60 transition-opacity group-hover:opacity-100">
+                    &ldquo;
+                  </span>
                   {p}
                 </button>
               ))}
             </div>
           </div>
         ) : (
-          <div className="mx-auto flex max-w-2xl flex-col gap-6">
+          <div className="mx-auto flex max-w-2xl flex-col gap-7">
             {messages.map((m) => (
               <ChatBubble key={m.id} message={m} />
             ))}
             {configError && (
-              <div className="rounded-xl border border-dashed border-border bg-surface-raised p-4 text-sm text-muted">
-                The AI assistant isn&apos;t configured yet. Add an{" "}
-                <code className="rounded bg-background px-1 py-0.5 text-xs">GROQ_API_KEY</code> to{" "}
-                <code className="rounded bg-background px-1 py-0.5 text-xs">.env.local</code> to enable it.
+              <div className="rounded-md border border-dashed border-border bg-surface-raised p-4 text-meta text-muted">
+                The AI assistant isn&apos;t configured yet. Add a{" "}
+                <code className="rounded-sm bg-background px-1.5 py-0.5 text-micro">GROQ_API_KEY</code> to{" "}
+                <code className="rounded-sm bg-background px-1.5 py-0.5 text-micro">.env.local</code> to enable it.
               </div>
             )}
             <div ref={bottomRef} />
@@ -146,7 +151,7 @@ export default function AIChat() {
                 setMessages([]);
                 setConfigError(false);
               }}
-              className="mb-2 flex items-center gap-1 text-xs font-medium text-muted hover:text-accent"
+              className="mb-2.5 flex items-center gap-1.5 rounded-sm text-micro font-medium text-muted transition-colors hover:text-accent"
             >
               <RotateCcw size={12} /> Start a new conversation
             </button>
@@ -161,11 +166,12 @@ export default function AIChat() {
                   send(input);
                 }
               }}
-              placeholder="Ask for a recommendation..."
+              placeholder="Ask for a recommendation…"
               rows={1}
-              className="max-h-32 flex-1 resize-none rounded-2xl border border-border bg-surface-raised px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-accent/40"
+              aria-label="Message the AI librarian"
+              className="max-h-32 flex-1 resize-none rounded-md border border-border bg-surface px-4 py-3 text-meta outline-none transition-[box-shadow,border-color] focus:border-accent/40 focus:shadow-e2"
             />
-            <Button type="submit" size="icon" disabled={sending || !input.trim()} aria-label="Send">
+            <Button type="submit" size="icon" disabled={sending || !input.trim()} aria-label="Send message">
               <Send size={16} />
             </Button>
           </form>

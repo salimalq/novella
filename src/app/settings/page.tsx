@@ -68,10 +68,10 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-2xl font-semibold sm:text-3xl">Settings</h1>
+      <h1 className="font-display text-h1 font-semibold tracking-tight">Settings</h1>
 
-      <section id="profile" className="mt-8 rounded-xl border border-border bg-surface p-6 scroll-mt-24">
-        <h2 className="font-display text-lg font-medium">My Profile</h2>
+      <section id="profile" className="mt-8 rounded-md border border-border bg-surface p-6 scroll-mt-24">
+        <h2 className="font-display text-h3 font-semibold">My Profile</h2>
         <div className="mt-4 flex items-center gap-4">
           <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-accent-soft">
             {avatarUrl ? (
@@ -84,25 +84,25 @@ export default function SettingsPage() {
           </div>
           <div className="min-w-0">
             <p className="truncate font-medium">{name}</p>
-            <p className="truncate text-sm text-muted">{user.email}</p>
+            <p className="truncate text-meta text-muted">{user.email}</p>
           </div>
         </div>
-        <p className="mt-4 text-xs text-muted">
+        <p className="mt-4 text-micro text-muted">
           Signed in with Google. Your books, reading lists, and status sync automatically to every device
           you sign in on.
         </p>
       </section>
 
-      <section className="mt-6 rounded-xl border border-danger/30 bg-surface p-6">
-        <h2 className="flex items-center gap-2 font-display text-lg font-medium text-danger">
+      <section className="mt-6 rounded-md border border-danger/30 bg-surface p-6">
+        <h2 className="flex items-center gap-2 font-display text-h3 font-semibold text-danger">
           <AlertTriangle size={18} /> Danger Zone
         </h2>
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-meta text-muted">
           Permanently delete your account and all associated data — My Books, Want to Read, and
           preferences. This cannot be undone.
         </p>
 
-        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+        {error && <p className="mt-3 text-meta text-danger">{error}</p>}
 
         {!confirming ? (
           <Button variant="danger" className="mt-4" onClick={() => setConfirming(true)}>
@@ -110,8 +110,8 @@ export default function SettingsPage() {
           </Button>
         ) : (
           <div className="mt-4 rounded-lg border border-danger/30 bg-danger/5 p-4">
-            <p className="text-sm font-medium">Are you absolutely sure?</p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="text-meta font-medium">Are you absolutely sure?</p>
+            <p className="mt-1 text-micro text-muted">
               This will immediately and permanently delete your account and library. There is no way to
               recover it.
             </p>

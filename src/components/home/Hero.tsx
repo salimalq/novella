@@ -2,81 +2,113 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { Sparkles, ScanLine } from "lucide-react";
 import { useBooks } from "@/hooks/useBooks";
 import { useModalStore } from "@/store/modal-store";
-
-const FEATURE_QUERIES = [
-  "subject:fantasy",
-  "subject:mystery",
-  'subject:"science fiction"',
-  "subject:romance",
-  "subject:classics",
-  "subject:thriller",
-];
+import SearchBar from "@/components/layout/SearchBar";
+import { cn } from "@/lib/utils";
 
 export default function Hero() {
-  const { books } = useBooks({
-    q: FEATURE_QUERIES[Math.floor(Math.random() * FEATURE_QUERIES.length) % FEATURE_QUERIES.length],
-    orderBy: "relevance",
-    maxResults: 8,
+  // Stable query (no Math.random during render). Ordered by rating rather than
+  // popularity so the hero doesn't duplicate the "Trending Now" shelf below it.
+  const { books, loading } = useBooks({
+    q: "subject:fiction",
+    orderBy: "rating",
+    maxResults: 12,
   });
   const openModal = useModalStore((s) => s.open);
   const covers = books.filter((b) => b.thumbnail).slice(0, 6);
 
   return (
-    <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-accent-soft/40 to-transparent">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:py-28">
+    <section className="relative overflow-hidden border-b border-border">
+      {/* Soft warm wash behind the hero, fading into the page. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-accent-soft/50 via-accent-soft/10 to-transparent"
+      />
+
+      <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-24">
         <div className="animate-fade-in-up">
-          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-accent shadow-sm ring-1 ring-border">
-            <Sparkles size={13} /> Powered by an AI reading companion
+          <span className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-micro font-medium tracking-wide text-accent shadow-e1">
+            <Sparkles size={12} /> Powered by an AI reading companion
           </span>
-          <h1 className="font-display text-4xl font-semibold leading-[1.1] text-balance sm:text-5xl lg:text-6xl">
+
+          <h1 className="font-display text-[2.5rem] font-semibold leading-[1.05] tracking-tight text-balance sm:text-display lg:text-[3.25rem]">
             Find your next
             <span className="text-accent"> great read.</span>
           </h1>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-muted sm:text-lg">
-            Discover books by mood, genre, or gut feeling. Search millions of titles, get
-            recommendations tailored to you, and build a library worth keeping.
+
+          <p className="mt-5 max-w-md text-body leading-relaxed text-muted text-pretty">
+            Search millions of titles, follow your curiosity through genres, and keep every book
+            you love in one library.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
+
+          {/* Search is the primary action — present at every breakpoint, not just desktop. */}
+          <div className="mt-7 max-w-xl">
+            <SearchBar size="lg" placeholder="Title, author, or genre…" />
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-meta">
             <Link
-              href="/discover"
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-6 py-3 text-sm font-medium text-accent-foreground shadow-md transition-transform hover:scale-[1.02]"
+              href="/ai"
+              className="group inline-flex items-center gap-1.5 rounded-sm font-medium text-muted transition-colors hover:text-accent"
             >
-              Start exploring <ArrowRight size={16} />
+              <Sparkles size={14} className="text-accent" />
+              Ask the AI librarian
             </Link>
             <Link
               href="/ai"
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-6 py-3 text-sm font-medium transition-colors hover:bg-surface-raised"
+              className="group inline-flex items-center gap-1.5 rounded-sm font-medium text-muted transition-colors hover:text-accent"
             >
-              <Sparkles size={15} className="text-accent" /> Ask the AI
+              <ScanLine size={14} className="text-accent" />
+              Scan a cover
+            </Link>
+            <Link
+              href="/discover"
+              className="inline-flex items-center gap-1.5 rounded-sm font-medium text-muted transition-colors hover:text-accent"
+            >
+              Browse everything
             </Link>
           </div>
         </div>
 
-        <div className="relative mx-auto grid h-72 w-full max-w-md grid-cols-3 gap-3 sm:h-96">
-          {covers.map((book, i) => (
-            <motion.button
-              key={book.id}
-              onClick={() => openModal(book)}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.08, type: "spring", stiffness: 200, damping: 20 }}
-              whileHover={{ y: -8, rotate: 0, zIndex: 10 }}
-              className="relative overflow-hidden rounded-lg shadow-xl ring-1 ring-black/10"
-              style={{
-                gridColumn: (i % 3) + 1,
-                marginTop: i % 2 === 0 ? "0" : "2.5rem",
-                transform: `rotate(${(i % 2 === 0 ? -1 : 1) * (2 + i)}deg)`,
-              }}
-            >
-              {book.thumbnail && (
-                <Image src={book.thumbnail} alt={book.title} fill sizes="140px" className="object-cover" />
-              )}
-            </motion.button>
-          ))}
+        {/* Staggered shelf — auto-height so covers are never clipped. */}
+        <div className="relative mx-auto w-full max-w-md lg:max-w-none">
+          <div className="grid grid-cols-3 gap-3 pb-8 sm:gap-4">
+            {loading
+              ? Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className={cn("aspect-[2/3] rounded-md animate-shimmer", i % 3 === 1 && "translate-y-7")}
+                  />
+                ))
+              : covers.map((book, i) => (
+                  <button
+                    key={book.id}
+                    onClick={() => openModal(book)}
+                    aria-label={`${book.title} by ${book.authors.join(", ")}. View details.`}
+                    className={cn(
+                      "group relative aspect-[2/3] overflow-hidden rounded-md bg-surface-raised",
+                      "shadow-e2 ring-1 ring-black/[0.08] dark:ring-white/[0.06]",
+                      "transition-[transform,box-shadow] duration-300 ease-out",
+                      "hover:z-10 hover:-translate-y-2 hover:shadow-e3",
+                      i % 3 === 1 && "translate-y-7 hover:translate-y-5"
+                    )}
+                  >
+                    {book.thumbnail && (
+                      <Image
+                        src={book.thumbnail}
+                        alt=""
+                        fill
+                        sizes="(max-width: 640px) 33vw, 180px"
+                        priority={i < 3}
+                        className="object-cover"
+                      />
+                    )}
+                    <div className="pointer-events-none absolute inset-y-0 left-0 w-[3px] bg-gradient-to-r from-black/25 to-transparent" />
+                  </button>
+                ))}
+          </div>
         </div>
       </div>
     </section>

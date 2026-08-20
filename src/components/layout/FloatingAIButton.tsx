@@ -18,10 +18,11 @@ export default function FloatingAIButton() {
     >
       <Link
         href="/ai"
-        className="group flex items-center gap-2 rounded-full bg-accent px-4 py-3.5 text-accent-foreground shadow-lg shadow-accent/10 transition-transform hover:scale-105 active:scale-95"
+        className="group flex items-center gap-2 rounded-full bg-accent px-4 py-3.5 text-accent-foreground shadow-e3 transition-transform duration-200 hover:scale-105 active:scale-95"
+        aria-label="Ask the AI librarian"
       >
         <Sparkles size={19} className="shrink-0" />
-        <span className="hidden max-w-0 overflow-hidden whitespace-nowrap text-sm font-medium transition-all duration-300 group-hover:max-w-xs sm:inline-block">
+        <span className="hidden max-w-0 overflow-hidden whitespace-nowrap text-meta font-medium transition-all duration-300 group-hover:max-w-xs sm:inline-block">
           Ask the AI
         </span>
       </Link>
